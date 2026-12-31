@@ -1,3 +1,4 @@
+# Fork of fxfall/zwrt-uboot: identical to upstream apart from this comment line.
 name: Build ZWRT U-Boot & Installers
 
 on:
