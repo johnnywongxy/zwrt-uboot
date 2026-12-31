@@ -67,9 +67,12 @@ jobs:
       # continue-on-error (fork only): upstream main (d0bce4ed) disables the Denali NAND driver
       # on 32 SPI-NAND defconfigs but test_zwrt_uboot_host.py still expects only
       # zte_sr1010_defconfig, so the source-hygiene assert near the end of the test fails.
-      # The product tests before it all pass. The step still runs and the run still reports
-      # the failure; only the packaging/upload steps after it are no longer skipped.
+      # The product tests before it all pass. continue-on-error lets the packaging and
+      # upload steps run, but it also makes this step show as success; the "Report the
+      # regression test result" step after the upload turns a real failure back into a
+      # failed run, so the artifacts are kept and the failure is not hidden.
       - name: Run host regression tests
+        id: host_tests
         continue-on-error: true
         run: |
           set -euxo pipefail
@@ -111,3 +114,10 @@ jobs:
             out/zwrt-bootctl-linux-arm64
             out/SHA256SUMS.txt
           if-no-files-found: error
+
+      # outcome is the real result of the step, unaffected by continue-on-error.
+      - name: Report the regression test result
+        if: steps.host_tests.outcome != 'success'
+        run: |
+          echo "::error::the host regression test failed (see the step above); the artifacts were built and uploaded, but the test did not pass"
+          exit 1
